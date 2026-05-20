@@ -1,6 +1,6 @@
 {
-  "name": "Blog Archipelago",
-  "description": "基于 animal-island-ui 风格的治愈系独立博客聚合与 RSS 看板",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "博客群岛 - Blog Archipelago",
+  "description": "独立博客聚合发现平台，通过 RSS 航线连接分散的岛屿，让优质内容互相发现。",
+  "version": "2.0.0",
+  "majorCapabilities": ["独立博客聚合", "RSS 订阅抓取", "入驻审核管理", "邮件通知", "留言板"]
 }
