@@ -1,6 +1,6 @@
-import { useState, FormEvent } from "react";
+import { useState, useEffect, FormEvent } from "react";
 import { Card, Button } from "../components/ui";
-import { Send, Map, Ship } from "lucide-react";
+import { Map } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 
@@ -8,13 +8,43 @@ export default function Apply() {
   const [formData, setFormData] = useState({
     name: "",
     author: "",
+    email: "",
+    avatar: "",
     url: "",
     feed: "",
-    intro: ""
+    intro: "",
+    tags: [] as string[],
   });
+  const [captcha, setCaptcha] = useState({ token: "", question: "" });
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [categories, setCategories] = useState<string[]>([]);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const navigate = useNavigate();
+
+  const fetchCaptcha = () => {
+    fetch("/api/captcha")
+      .then((r) => r.json())
+      .then((d) => { setCaptcha(d); setCaptchaAnswer(""); })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    fetch("/api/categories")
+      .then((r) => r.json())
+      .then((d) => setCategories(d))
+      .catch(() => {});
+    fetchCaptcha();
+  }, []);
+
+  const toggleTag = (tag: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      tags: prev.tags.includes(tag)
+        ? prev.tags.filter((t) => t !== tag)
+        : [...prev.tags, tag],
+    }));
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -23,7 +53,11 @@ export default function Apply() {
       const res = await fetch("/api/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({
+          ...formData,
+          captchaToken: captcha.token,
+          captchaAnswer: captchaAnswer,
+        })
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -105,6 +139,20 @@ export default function Apply() {
 
            <div className="space-y-2">
              <label className="text-xs font-bold uppercase tracking-widest text-island-stroke block">
+               📧 联络邮箱
+             </label>
+             <input
+               required
+               type="email"
+               placeholder="you@example.com"
+               value={formData.email}
+               onChange={e => setFormData({ ...formData, email: e.target.value })}
+               className="w-full bg-island-bg/10 border-2 border-island-stroke focus:bg-white focus:shadow-hard-sm px-5 py-3 rounded-2xl outline-none transition-all text-island-dark font-medium"
+             />
+           </div>
+
+           <div className="space-y-2">
+             <label className="text-xs font-bold uppercase tracking-widest text-island-stroke block">
                🌐 航线起锚点 (URL)
              </label>
              <input 
@@ -113,6 +161,19 @@ export default function Apply() {
                placeholder="https://sunflower.moe" 
                value={formData.url}
                onChange={e => setFormData({ ...formData, url: e.target.value })}
+               className="w-full bg-island-bg/10 border-2 border-island-stroke focus:bg-white focus:shadow-hard-sm px-5 py-3 rounded-2xl outline-none transition-all text-island-dark font-mono text-sm"
+             />
+           </div>
+
+           <div className="space-y-2">
+             <label className="text-xs font-bold uppercase tracking-widest text-island-stroke block">
+               🖼️ 岛屿头像链接
+             </label>
+             <input
+               type="url"
+               placeholder="https://example.com/avatar.png（可选）"
+               value={formData.avatar}
+               onChange={e => setFormData({ ...formData, avatar: e.target.value })}
                className="w-full bg-island-bg/10 border-2 border-island-stroke focus:bg-white focus:shadow-hard-sm px-5 py-3 rounded-2xl outline-none transition-all text-island-dark font-mono text-sm"
              />
            </div>
@@ -135,6 +196,27 @@ export default function Apply() {
            </div>
 
            <div className="space-y-2">
+             <label className="text-xs font-bold uppercase tracking-widest text-island-stroke block">🏷️ 岛屿分类（可多选）</label>
+             <div className="flex flex-wrap gap-2">
+               {categories.map((cat) => (
+                 <button
+                   key={cat}
+                   type="button"
+                   onClick={() => toggleTag(cat)}
+                   className={`px-4 py-2 rounded-xl text-xs font-bold border-2 transition-colors ${
+                     formData.tags.includes(cat)
+                       ? "bg-island-dark text-white border-island-dark"
+                       : "bg-white text-island-stroke border-island-stroke hover:bg-island-bg/20"
+                   }`}
+                 >
+                   {cat}
+                 </button>
+               ))}
+               {categories.length === 0 && <span className="text-xs text-island-stroke">加载分类中...</span>}
+             </div>
+           </div>
+
+           <div className="space-y-2">
              <label className="text-xs font-bold uppercase tracking-widest text-island-stroke block">📝 岛屿简介</label>
              <textarea 
                required
@@ -146,6 +228,32 @@ export default function Apply() {
                className="w-full bg-island-bg/10 border-2 border-island-stroke focus:bg-white focus:shadow-hard-sm px-5 py-3 rounded-2xl outline-none transition-all text-island-dark font-medium resize-none"
              />
            </div>
+
+           {/* Captcha */}
+           <div className="space-y-2">
+             <label className="text-xs font-bold uppercase tracking-widest text-island-stroke block">
+               🔢 验证码
+             </label>
+             <div className="flex items-center gap-3">
+               <span className="text-lg font-black text-island-dark bg-island-yellow px-4 py-2 rounded-xl border-2 border-island-stroke shadow-hard-sm select-none shrink-0">
+                 {captcha.question}
+               </span>
+               <input
+                 required
+                 type="number"
+                 placeholder="输入结果"
+                 value={captchaAnswer}
+                 onChange={(e) => setCaptchaAnswer(e.target.value)}
+                 className="w-28 bg-island-bg/10 border-2 border-island-stroke focus:bg-white focus:shadow-hard-sm px-4 py-3 rounded-2xl outline-none transition-all text-island-dark font-bold text-lg text-center"
+               />
+               <button type="button" onClick={fetchCaptcha} className="text-island-stroke hover:text-island-dark text-xs font-bold shrink-0 p-2">换一个</button>
+             </div>
+           </div>
+
+           {/* Honeypot — hidden from humans, visible to bots */}
+           <input type="text" name="_website" tabIndex={-1} autoComplete="off"
+             className="absolute opacity-0 pointer-events-none"
+             style={{ position: "absolute", left: "-9999px" }} />
 
            {status === "error" && (
              <div className="p-4 bg-red-50 text-red-600 rounded-xl text-sm font-bold border-2 border-red-200 flex items-center gap-2 shadow-sm">

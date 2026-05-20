@@ -1,7 +1,7 @@
 import { Card, Button } from "../components/ui";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
-import { Compass, FileText, Heart, Rss, Send } from "lucide-react";
+import { Heart, Send, Mail } from "lucide-react";
 
 export default function About() {
   const rules = [
@@ -127,6 +127,18 @@ export default function About() {
             </motion.div>
           ))}
         </div>
+      </section>
+
+      {/* Notice */}
+      <section className="py-4">
+        <Card className="bg-white/60 border-2 border-dashed border-island-stroke p-6 text-center">
+          <p className="text-sm text-island-ink/70 font-medium leading-relaxed mb-3">
+            有些博客属于单项收录，如有冒犯，请联系
+          </p>
+          <a href="mailto:admin@mboker.cn" className="inline-flex items-center gap-2 bg-island-yellow text-island-dark px-5 py-2.5 rounded-2xl border-2 border-island-stroke shadow-hard-sm font-black text-sm hover:bg-[#ffefc2] transition-colors">
+            <Mail size={16} /> admin@mboker.cn
+          </a>
+        </Card>
       </section>
 
       {/* Action / Apply CTA */}

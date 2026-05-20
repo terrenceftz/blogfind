@@ -1,7 +1,7 @@
 import { useBlogs } from "../hooks";
 import { Card, Button } from "../components/ui";
 import { Link } from "react-router-dom";
-import { Map, Compass } from "lucide-react";
+import { Map } from "lucide-react";
 import { motion } from "motion/react";
 
 export default function Islands() {
@@ -35,11 +35,15 @@ export default function Islands() {
             >
               <Card className="bg-white hover:bg-white group transition-transform hover:-translate-y-2 h-full flex flex-col p-6">
                 <div className="flex justify-between items-start mb-4 gap-2">
-                  <div className="w-12 h-12 shrink-0 bg-island-bg rounded-full border-2 border-island-stroke flex items-center justify-center font-black text-xl text-island-dark shadow-hard-sm">
-                    {blog.author[0]?.toUpperCase()}
+                  <div className="w-12 h-12 shrink-0 bg-island-bg rounded-full border-2 border-island-stroke flex items-center justify-center font-black text-xl text-island-dark shadow-hard-sm overflow-hidden">
+                    {blog.avatar?.startsWith("http") ? (
+                      <img src={blog.avatar} alt={blog.name} className="w-full h-full object-cover" />
+                    ) : (
+                      blog.author[0]?.toUpperCase()
+                    )}
                   </div>
                   <span className="bg-island-bg text-white text-[10px] font-bold px-2 py-1 rounded-lg uppercase tracking-tighter shrink-0">
-                    运行 {blog.days} 天
+                    登岛 {blog.days} 天
                   </span>
                 </div>
                 

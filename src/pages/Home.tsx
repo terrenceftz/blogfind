@@ -1,18 +1,59 @@
-import { useArticles, useBlogs } from "../hooks";
+import { useArticles, useBlogs, trackView } from "../hooks";
 import { Card, Button } from "../components/ui";
-import { cn, formatDate } from "../utils";
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { formatDate } from "../utils";
+import { RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion } from "motion/react";
 
-const CATEGORIES = ["全部生态", "技术深海", "生活旷野", "文学森林", "艺术沙滩"];
+function HotSlider({ articles }: { articles: any[] }) {
+  const [idx, setIdx] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+
+  useEffect(() => {
+    if (articles.length <= 1) return;
+    const t = setInterval(() => {
+      setLeaving(true);
+      setTimeout(() => { setIdx((i) => (i + 1) % articles.length); setLeaving(false); }, 400);
+    }, 4000);
+    return () => clearInterval(t);
+  }, [articles.length]);
+
+  const a = articles[idx];
+
+  return (
+    <section>
+      <h2 className="font-display text-2xl font-black mb-4 flex items-center gap-2 text-island-dark">
+         <span className="text-2xl pt-1">🔥</span> 最热访问
+      </h2>
+      <a href={a.link} target="_blank" rel="noreferrer" onClick={() => trackView(a.id)}
+         className="block bg-white/40 rounded-2xl border-2 border-dashed border-island-stroke overflow-hidden">
+        <div className="relative h-10 overflow-hidden">
+          <div className={`flex items-center h-10 px-4 gap-3 transition-all duration-400 ${leaving ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"}`}>
+            <span className="text-xs font-black text-orange-500 w-5 shrink-0">#{idx + 1}</span>
+            <span className="text-sm font-bold text-island-dark truncate flex-1">{a.title}</span>
+            <span className="text-[10px] text-island-stroke/60 shrink-0">— {a.blogName}</span>
+            <span className="text-[10px] text-island-ink/50 shrink-0">👁️ {a.views || 0}</span>
+          </div>
+        </div>
+      </a>
+    </section>
+  );
+}
 
 export default function Home() {
   const { articles, loading, refetch } = useArticles();
   const { blogs } = useBlogs();
+  const [categories, setCategories] = useState<string[]>([]);
   const [activeCat, setActiveCat] = useState("全部生态");
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/categories")
+      .then((r) => r.json())
+      .then((d) => setCategories(d))
+      .catch(() => {});
+  }, []);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -31,46 +72,29 @@ export default function Home() {
   const featuredArticles = useMemo(() => {
     // Note: TypeScript might complain if `featured` isn't clearly typed in Article, 
     // but the mock has `featured` added to the articles, we can handle it safely.
-    return [...articles].filter((a: any) => a.featured).slice(0, 3);
+    return [...articles].filter((a) => a.featured).slice(0, 3);
   }, [articles]);
 
   const hotArticles = useMemo(() => {
-    return [...articles].sort((a: any, b: any) => (b.views || 0) - (a.views || 0)).slice(0, 5);
+    return [...articles].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 5);
   }, [articles]);
 
   return (
     <div className="flex flex-col gap-10">
-      
-      {/* Top Section: Random Dwellers */}
-      <section className="bg-[#f0ece1]/50 p-6 rounded-[32px] border-2 border-dashed border-island-stroke shadow-sm">
-        <h3 className="text-sm font-bold uppercase tracking-widest text-island-stroke mb-4">👥 随机串门</h3>
-        <div className="flex gap-4 overflow-x-auto pb-2 snap-x">
-          {randomBlogs.map(blog => (
-            <Link to={`/island/${blog.id}`} key={blog.id} className="snap-start shrink-0 w-56 flex items-center gap-3 bg-white p-3 rounded-[20px] hover:-translate-y-1 hover:shadow-hard-sm border-2 border-island-stroke transition-all group">
-              <div className="w-12 h-12 shrink-0 bg-island-yellow rounded-xl flex items-center justify-center text-island-dark font-black text-xl border-2 border-island-stroke shadow-sm group-hover:rotate-[10deg] transition-transform">
-                 {blog.author[0]?.toUpperCase()}
-              </div>
-              <div className="overflow-hidden">
-                <h4 className="font-bold text-island-dark text-sm truncate group-hover:text-island-blue">{blog.name}</h4>
-                <p className="text-xs text-island-ink/70 font-mono truncate font-medium">{blog.author}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
 
       {/* Categories & Refresh */}
       <section className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/80 backdrop-blur-sm p-4 rounded-[32px] border-2 border-island-stroke shadow-sm px-6">
         <div className="flex items-center gap-2 overflow-x-auto">
           <span className="text-sm font-bold uppercase tracking-widest text-island-stroke shrink-0 mr-3">🔍 探索</span>
-          {CATEGORIES.map(cat => (
+          <button onClick={() => setActiveCat("全部生态")} className={`px-4 py-2 shrink-0 rounded-xl transition-colors font-bold text-sm border-2 ${activeCat === "全部生态" ? 'bg-island-bg/30 border-dashed border-island-stroke text-island-dark' : 'bg-white/50 border-transparent text-island-ink/70 hover:border-island-stroke/30'}`}>全部生态</button>
+          {categories.map((cat: string) => (
              <button
               key={cat}
               onClick={() => setActiveCat(cat)}
-              className={`px-4 py-2 shrink-0 rounded-xl transition-colors border font-bold text-sm ${
-                activeCat === cat 
-                ? 'bg-island-bg/20 border-dashed border-island-stroke text-island-dark' 
-                : 'hover:bg-white border-transparent text-island-ink/70'
+              className={`px-4 py-2 shrink-0 rounded-xl transition-colors font-bold text-sm border-2 ${
+                activeCat === cat
+                ? 'bg-island-bg/30 border-dashed border-island-stroke text-island-dark'
+                : 'bg-white/50 border-transparent text-island-ink/70 hover:border-island-stroke/30'
               }`}
              >
                {cat}
@@ -87,47 +111,56 @@ export default function Home() {
         </button>
       </section>
 
+      {/* Hot Section - horizontal scroll marquee */}
+      {hotArticles.length > 0 && (
+        <HotSlider articles={hotArticles} />
+      )}
+
       {/* Featured Section */}
       {featuredArticles.length > 0 && (
         <section>
           <h2 className="font-display text-2xl font-black mb-4 flex items-center gap-2 text-island-dark">
-             <span className="text-2xl">🌟</span> 精选漂流瓶
+             <span className="text-2xl">🍾</span> 发现漂流瓶
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-             {featuredArticles.map((article: any, i) => (
-               <motion.div key={article.id} className={i === 0 ? "xl:col-span-2" : ""} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.1 }}>
-                 <a href={article.link} target="_blank" rel="noreferrer" className="block h-full">
-                   <Card className="h-full bg-white hover:bg-island-yellow transition-colors border-dashed p-6 group flex flex-col">
-                     <span className="bg-island-stroke w-fit text-white text-[10px] font-bold px-2 py-1 rounded-md mb-3">精选内容</span>
-                     <h3 className="font-black text-island-dark text-xl leading-snug group-hover:text-island-blue transition-colors flex-1 mb-2">{article.title}</h3>
-                     <p className="text-sm text-island-ink/80 mt-2 font-mono flex items-center justify-between font-bold">
-                       <span>{article.blogName}</span>
-                       <span>👁️ {article.views || 0}</span>
-                     </p>
-                   </Card>
-                 </a>
-               </motion.div>
-             ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {featuredArticles.map((article, i) => (
+              <motion.div key={article.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+                <a href={article.link} target="_blank" rel="noreferrer" onClick={() => trackView(article.id)} className="block h-full group">
+                  <Card className="h-full bg-white hover:bg-island-yellow transition-colors border-dashed p-5 flex flex-col">
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="text-[10px] text-white bg-island-stroke px-2 py-1 rounded-md font-bold uppercase shadow-sm">
+                        {article.categories?.[0] || "漂流瓶"}
+                      </span>
+                      <span className="text-[10px] text-island-stroke/60 ml-auto font-medium">{formatDate(article.pubDate)}</span>
+                    </div>
+                    <h3 className="font-black text-island-dark text-sm leading-snug group-hover:text-island-stroke transition-colors line-clamp-2 mb-3 flex-1">
+                      {article.title}
+                    </h3>
+                    <div className="flex items-center justify-between text-[10px] font-bold text-island-stroke/70 pt-3 border-t border-dashed border-island-stroke/30">
+                      <span>{article.blogName}</span>
+                      <span>👁️ {article.views || 0}</span>
+                    </div>
+                  </Card>
+                </a>
+              </motion.div>
+            ))}
           </div>
         </section>
       )}
 
-      {/* Latest & Hot Layout using Grid */}
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-8">
-        
-        {/* Latest */}
-        <div className="xl:col-span-8 flex flex-col h-full">
-          <h2 className="font-display text-2xl font-black mb-4 flex items-center gap-2 text-island-dark">
-             <span className="text-2xl">🌊</span> 最新动态
-          </h2>
-          {loading ? (
-            <div className="py-20 text-center text-[#4A7558] flex flex-col items-center">
-              <RefreshCw size={32} className="animate-spin mb-4 text-island-stroke" />
-              <p>正在接收来自群岛的电波信号...</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {filtered.map((article, i) => (
+      {/* Latest Section */}
+      <section>
+        <h2 className="font-display text-2xl font-black mb-4 flex items-center gap-2 text-island-dark">
+           <span className="text-2xl">🌊</span> 最新动态
+        </h2>
+        {loading ? (
+          <div className="py-20 text-center text-[#4A7558] flex flex-col items-center">
+            <RefreshCw size={32} className="animate-spin mb-4 text-island-stroke" />
+            <p>正在接收来自群岛的电波信号...</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filtered.slice(0, 60).map((article, i) => (
                 <motion.div
                   key={article.id}
                   initial={{ opacity: 0, y: 20 }}
@@ -135,20 +168,17 @@ export default function Home() {
                   transition={{ delay: i * 0.1 }}
                   className="h-full"
                 >
-                  <Card className={cn("h-full flex flex-col relative overflow-hidden group p-6", i % 2 === 0 ? "bg-[#f2efe6]" : "bg-white")}>
-                    <div className="flex items-start justify-between mb-4">
-                      <span className={cn(
-                        "text-white text-xs font-bold px-3 py-1 rounded-md uppercase tracking-tighter shadow-sm",
-                        i % 2 === 0 ? "bg-island-stroke" : "bg-island-bg text-island-dark"
-                      )}>
+                  <Card className="h-full flex flex-col relative overflow-hidden group p-5 bg-white hover:bg-island-yellow transition-colors">
+                    <div className="flex items-start justify-between mb-3">
+                      <span className="text-[10px] text-white bg-island-stroke px-2 py-1 rounded-md font-bold uppercase shadow-sm">
                         {article.categories?.[0] || "漫游"}
                       </span>
-                      <span className="text-xs opacity-60 font-bold italic">
+                      <span className="text-[10px] text-island-stroke/60 font-medium">
                          {formatDate(article.pubDate)}
                       </span>
                     </div>
-                    
-                    <h3 className="text-xl font-black leading-tight mb-3 text-island-dark group-hover:text-island-blue transition-colors">
+
+                    <h3 className="text-base font-black leading-snug mb-2 text-island-dark group-hover:text-island-stroke transition-colors line-clamp-2">
                       {article.title}
                     </h3>
                     
@@ -161,7 +191,7 @@ export default function Home() {
                          {article.blogName}
                        </div>
                        <div className="flex items-center gap-3">
-                         <a href={article.link} target="_blank" rel="noreferrer">
+                         <a href={article.link} target="_blank" rel="noreferrer" onClick={() => trackView(article.id)}>
                            <Button variant="secondary" className="px-4 py-2 shadow-none hover:bg-island-yellow border-island-stroke text-xs">
                              阅读
                            </Button>
@@ -183,32 +213,28 @@ export default function Home() {
               )}
             </div>
           )}
-        </div>
+      </section>
 
-        {/* Hot */}
-        <div className="xl:col-span-4">
-          <h2 className="font-display text-2xl font-black mb-4 flex items-center gap-2 text-island-dark">
-             <span className="text-2xl pt-1">🔥</span> 最热访问
-          </h2>
-          <div className="bg-white p-6 rounded-[32px] border-2 border-island-stroke shadow-hard-sm space-y-5">
-             {hotArticles.map((article: any, i) => (
-               <a href={article.link} target="_blank" rel="noreferrer" key={article.id} className="group block border-b-2 border-dashed border-island-stroke/20 pb-5 last:border-0 last:pb-0">
-                  <div className="text-xs font-bold text-island-stroke mb-2 flex justify-between items-center bg-[#f0ece1]/50 p-2 rounded-xl px-3">
-                     <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-island-yellow border border-island-stroke"></span>{article.blogName}</span>
-                     <span className="text-island-ink/60 font-mono">👁️ {article.views || 0}</span>
-                  </div>
-                  <h4 className="font-black text-island-dark text-base group-hover:text-island-blue leading-snug">
-                    {i < 3 ? <span className="text-orange-500 mr-1 italic">#{i + 1}</span> : <span className="text-island-stroke mr-1 italic">#{i + 1}</span>}
-                    {article.title}
-                  </h4>
-               </a>
-             ))}
-             {hotArticles.length === 0 && (
-               <div className="text-center text-island-stroke text-sm py-4 font-bold">暂无数据</div>
-             )}
-          </div>
+      {/* Bottom: Random Dwellers */}
+      <section className="bg-[#f0ece1]/50 p-6 rounded-[32px] border-2 border-dashed border-island-stroke shadow-sm">
+        <h3 className="text-sm font-bold uppercase tracking-widest text-island-stroke mb-4">👥 随机串门</h3>
+        <div className="flex gap-4 overflow-x-auto pb-2 snap-x">
+          {randomBlogs.map(blog => (
+            <Link to={`/island/${blog.id}`} key={blog.id} className="snap-start shrink-0 w-56 flex items-center gap-3 bg-white p-3 rounded-[20px] hover:-translate-y-1 hover:shadow-hard-sm border-2 border-island-stroke transition-all group">
+              <div className="w-12 h-12 shrink-0 bg-island-yellow rounded-xl flex items-center justify-center text-island-dark font-black text-xl border-2 border-island-stroke shadow-sm group-hover:rotate-[10deg] transition-transform overflow-hidden">
+                 {blog.avatar?.startsWith("http") ? (
+                   <img src={blog.avatar} alt={blog.name} className="w-full h-full object-cover" />
+                 ) : (
+                   blog.author[0]?.toUpperCase()
+                 )}
+              </div>
+              <div className="overflow-hidden">
+                <h4 className="font-bold text-island-dark text-sm truncate group-hover:text-island-blue">{blog.name}</h4>
+                <p className="text-xs text-island-ink/70 font-mono truncate font-medium">{blog.author}</p>
+              </div>
+            </Link>
+          ))}
         </div>
-
       </section>
     </div>
   );

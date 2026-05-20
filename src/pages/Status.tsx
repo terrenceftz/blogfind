@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Card, Button } from "../components/ui";
+import { type Blog } from "../hooks";
 import { Search } from "lucide-react";
 
 export default function Status() {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<Blog[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
 

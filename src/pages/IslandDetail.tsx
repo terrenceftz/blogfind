@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { useArticles } from "../hooks";
+import { useArticles, trackView, type Blog } from "../hooks";
 import { Card, Button } from "../components/ui";
 import { formatDate } from "../utils";
 import { Anchor, CalendarDays, Code, Compass, ExternalLink } from "lucide-react";
@@ -8,7 +8,7 @@ import { motion } from "motion/react";
 
 export default function IslandDetail() {
   const { id } = useParams();
-  const [blog, setBlog] = useState<any>(null);
+  const [blog, setBlog] = useState<(Blog & { error?: string }) | null>(null);
   const [loading, setLoading] = useState(true);
   const { articles } = useArticles();
 
@@ -39,8 +39,12 @@ export default function IslandDetail() {
       <Card className="mb-12 bg-white pb-0 overflow-hidden relative">
         <div className="absolute top-0 right-0 w-48 h-48 bg-island-yellow/20 rounded-bl-full -z-10" />
         <div className="flex flex-col md:flex-row gap-8 items-center md:items-start pb-8">
-          <div className="w-32 h-32 bg-island-yellow rounded-[2rem] rotate-3 shadow-hard-md border-4 border-island-stroke flex items-center justify-center shrink-0">
-             <span className="text-5xl text-island-dark font-black uppercase">{blog.author[0]}</span>
+          <div className="w-32 h-32 bg-island-yellow rounded-[2rem] rotate-3 shadow-hard-md border-4 border-island-stroke flex items-center justify-center shrink-0 overflow-hidden">
+             {blog.avatar?.startsWith("http") ? (
+               <img src={blog.avatar} alt={blog.name} className="w-full h-full object-cover" />
+             ) : (
+               <span className="text-5xl text-island-dark font-black uppercase">{blog.author[0]}</span>
+             )}
           </div>
           
           <div className="text-center md:text-left flex-1">
@@ -50,7 +54,11 @@ export default function IslandDetail() {
             <div className="flex flex-wrap items-center gap-4 text-xs font-bold font-mono justify-center md:justify-start text-island-dark">
               <span className="flex items-center gap-1.5 bg-island-yellow px-4 py-2 rounded-2xl border-2 border-island-stroke shadow-hard-sm">
                 <CalendarDays size={14} />
-                运行 {blog.days} 天
+                登岛 {blog.days} 天
+              </span>
+              <span className="flex items-center gap-1.5 bg-white px-4 py-2 rounded-2xl border-2 border-island-stroke shadow-hard-sm text-xs">
+                <CalendarDays size={14} />
+                加入于 {new Date(blog.joinedAt).toLocaleDateString("zh-CN")}
               </span>
               <span className="flex items-center gap-1.5 bg-[#81C7D4] text-white px-4 py-2 rounded-2xl border-2 border-island-stroke shadow-hard-sm">
                 <Code size={14} />
@@ -104,7 +112,7 @@ export default function IslandDetail() {
               <div className="absolute top-8 w-6 h-6 rounded-full bg-island-yellow border-4 border-white shadow-hard-sm z-10 hidden md:block" 
                    style={{ [i % 2 === 0 ? 'right' : 'left']: '-42px' }}
               />
-              <a href={article.link} target="_blank" rel="noreferrer" className="block">
+              <a href={article.link} target="_blank" rel="noreferrer" onClick={() => trackView(article.id)} className="block">
                 <Card className="bg-white hover:bg-[#F9E5A7] transition-colors relative overflow-hidden group-hover:-translate-y-2 group-hover:rotate-1">
                   <div className="text-island-stroke text-[10px] font-black italic uppercase tracking-widest mb-3 flex items-center gap-1.5 font-mono">
                     {formatDate(article.pubDate)}
