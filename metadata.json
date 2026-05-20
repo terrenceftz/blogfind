@@ -1,0 +1,6 @@
+{
+  "name": "Blog Archipelago",
+  "description": "基于 animal-island-ui 风格的治愈系独立博客聚合与 RSS 看板",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

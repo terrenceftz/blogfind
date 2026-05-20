@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme {
+  --color-island-bg: #87CD9B;
+  --color-island-base: #f9f8f4;
+  --color-island-ink: #4A5D4E;
+  --color-island-dark: #2D4F37;
+  --color-island-stroke: #5D8E6F;
+  --color-island-yellow: #F9E5A7;
+  --color-island-blue: #81C7D4;
+  --color-island-green-light: #76B889;
+  
+  --font-sans: "Inter", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --font-display: "Inter", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-island-bg text-island-ink font-sans antialiased;
+  }
+}
+
+@layer utilities {
+  .shadow-island {
+    box-shadow: 4px 4px 0 0 var(--color-island-stroke);
+  }
+  .shadow-hard-sm {
+    box-shadow: 3px 3px 0 0 var(--color-island-stroke);
+  }
+  .shadow-hard-md {
+    box-shadow: 4px 4px 0 0 var(--color-island-stroke);
+  }
+  .shadow-hard-lg {
+    box-shadow: 8px 8px 0 0 var(--color-island-stroke);
+  }
+  .shadow-hard-bottom {
+    box-shadow: 0 6px 0 0 var(--color-island-stroke);
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* Custom scrollbar to match the "game" vibe somewhat */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-island-bg);
+  border-left: 2px solid var(--color-island-stroke);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-island-yellow);
+  border-radius: 5px;
+  border: 2px solid var(--color-island-stroke);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-island-green-light);
+}
+
