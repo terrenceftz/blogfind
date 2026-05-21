@@ -315,6 +315,22 @@ export default function Admin() {
     } catch { add("网络错误", "error"); }
   };
 
+  const [editingAdminId, setEditingAdminId] = useState<number | null>(null);
+  const [editAdminForm, setEditAdminForm] = useState({ username: "", email: "", password: "" });
+
+  const handleEditAdmin = async () => {
+    if (!editAdminForm.username.trim()) { add("用户名不能为空", "error"); return; }
+    try {
+      const res = await fetch(`/api/admin/users/${editingAdminId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(editAdminForm),
+      });
+      if (res.ok) { add("已更新", "success"); setEditingAdminId(null); fetchAdminUsers(); fetchTeam(); }
+      else { const d = await res.json().catch(() => ({})); add(d.error || "更新失败", "error"); }
+    } catch { add("网络错误", "error"); }
+  };
+
   const handleDeleteAdminUser = async (id: number) => {
     try {
       const res = await fetch(`/api/admin/users/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
@@ -1107,13 +1123,34 @@ export default function Admin() {
               <p className="text-xs text-island-stroke/70 font-medium mb-4">所有管理员自动作为团队展示。</p>
               <div className="space-y-2">
                 {adminUsersList.map(u => (
-                  <div key={u.id} className="flex items-center justify-between bg-island-bg/10 p-3 rounded-xl">
-                    <div>
-                      <p className="text-sm font-bold text-island-dark">{u.username}</p>
-                      <p className="text-[10px] text-island-stroke">{u.email || "未设置邮箱"} · {new Date(u.createdAt).toLocaleDateString("zh-CN")}</p>
-                    </div>
-                    {adminUsersList.length > 1 && (
-                      <button onClick={() => handleDeleteAdminUser(u.id)} className="text-red-400 hover:text-red-600 text-xs font-bold">删除</button>
+                  <div key={u.id}>
+                    {editingAdminId === u.id ? (
+                      <div className="bg-island-yellow/20 p-3 rounded-xl space-y-2 border-2 border-dashed border-island-stroke">
+                        <input value={editAdminForm.username} onChange={e => setEditAdminForm({...editAdminForm, username: e.target.value})}
+                          className="w-full border-2 border-island-stroke rounded-lg px-3 py-1.5 text-xs font-bold" placeholder="用户名" />
+                        <input value={editAdminForm.email} onChange={e => setEditAdminForm({...editAdminForm, email: e.target.value})}
+                          className="w-full border-2 border-island-stroke rounded-lg px-3 py-1.5 text-xs" placeholder="邮箱" />
+                        <input value={editAdminForm.password} onChange={e => setEditAdminForm({...editAdminForm, password: e.target.value})}
+                          type="password" className="w-full border-2 border-island-stroke rounded-lg px-3 py-1.5 text-xs" placeholder="新密码（留空不修改）" />
+                        <div className="flex gap-2">
+                          <Button onClick={handleEditAdmin} className="text-xs py-1.5 px-3 flex-1">保存</Button>
+                          <button onClick={() => setEditingAdminId(null)} className="text-xs font-bold text-island-stroke hover:text-island-dark">取消</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between bg-island-bg/10 p-3 rounded-xl">
+                        <div>
+                          <p className="text-sm font-bold text-island-dark">{u.username}</p>
+                          <p className="text-[10px] text-island-stroke">{u.email || "未设置邮箱"} · {new Date(u.createdAt).toLocaleDateString("zh-CN")}</p>
+                        </div>
+                        <div className="flex gap-1">
+                          <button onClick={() => { setEditingAdminId(u.id); setEditAdminForm({ username: u.username, email: u.email || "", password: "" }); }}
+                            className="text-xs font-bold text-island-blue hover:underline px-1">编辑</button>
+                          {adminUsersList.length > 1 && (
+                            <button onClick={() => handleDeleteAdminUser(u.id)} className="text-red-400 hover:text-red-600 text-xs font-bold px-1">删除</button>
+                          )}
+                        </div>
+                      </div>
                     )}
                   </div>
                 ))}

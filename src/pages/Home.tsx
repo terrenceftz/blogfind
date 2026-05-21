@@ -47,6 +47,7 @@ export default function Home() {
   const [categories, setCategories] = useState<string[]>([]);
   const [activeCat, setActiveCat] = useState("全部生态");
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [displayCount, setDisplayCount] = useState(12);
 
   useEffect(() => {
     fetch("/api/categories")
@@ -61,9 +62,12 @@ export default function Home() {
     setTimeout(() => setIsRefreshing(false), 800); // UI feel
   };
 
-  const filtered = activeCat === "全部生态" 
-    ? articles 
+  const filtered = activeCat === "全部生态"
+    ? articles
     : articles.filter(a => a.categories?.includes(activeCat));
+
+  const displayed = filtered.slice(0, Math.min(displayCount, 60));
+  const hasMore = displayCount < Math.min(filtered.length, 60);
 
   const randomBlogs = useMemo(() => {
     return [...blogs].sort(() => 0.5 - Math.random()).slice(0, 10);
@@ -86,11 +90,12 @@ export default function Home() {
       <section className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/80 backdrop-blur-sm p-4 rounded-[32px] border-2 border-island-stroke shadow-sm px-6">
         <div className="flex items-center gap-2 overflow-x-auto">
           <span className="text-sm font-bold uppercase tracking-widest text-island-stroke shrink-0 mr-3">🔍 探索</span>
-          <button onClick={() => setActiveCat("全部生态")} className={`px-4 py-2 shrink-0 rounded-xl transition-colors font-bold text-sm border-2 ${activeCat === "全部生态" ? 'bg-island-bg/30 border-dashed border-island-stroke text-island-dark' : 'bg-white/50 border-transparent text-island-ink/70 hover:border-island-stroke/30'}`}>全部生态</button>
+          <button onClick={() => { setActiveCat("全部生态"); setDisplayCount(12); }}
+            className={`px-4 py-2 shrink-0 rounded-xl transition-colors font-bold text-sm border-2 ${activeCat === "全部生态" ? 'bg-island-bg/30 border-dashed border-island-stroke text-island-dark' : 'bg-white/50 border-transparent text-island-ink/70 hover:border-island-stroke/30'}`}>全部生态</button>
           {categories.map((cat: string) => (
              <button
               key={cat}
-              onClick={() => setActiveCat(cat)}
+              onClick={() => { setActiveCat(cat); setDisplayCount(12); }}
               className={`px-4 py-2 shrink-0 rounded-xl transition-colors font-bold text-sm border-2 ${
                 activeCat === cat
                 ? 'bg-island-bg/30 border-dashed border-island-stroke text-island-dark'
@@ -159,13 +164,13 @@ export default function Home() {
             <p>正在接收来自群岛的电波信号...</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.slice(0, 60).map((article, i) => (
+          <motion.div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+            initial="hidden" animate="visible"
+            variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.06 } } }}>
+            {displayed.map((article) => (
                 <motion.div
                   key={article.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.1 }}
+                  variants={{ hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0 } }}
                   className="h-full"
                 >
                   <Card className="h-full flex flex-col relative overflow-hidden group p-5 bg-white hover:bg-island-yellow transition-colors">
@@ -205,12 +210,20 @@ export default function Home() {
                 </motion.div>
               ))}
               
-              {filtered.length === 0 && (
+              {displayed.length === 0 && (
                 <div className="col-span-full py-20 text-center text-[#4A7558] bg-white/50 rounded-3xl border-2 border-dashed border-island-stroke">
                    <span className="text-4xl block mb-3">🪹</span>
                    <p className="text-base font-bold">这片生态区似乎很安静呢...</p>
                 </div>
               )}
+            </motion.div>
+          )}
+          {hasMore && (
+            <div className="text-center mt-6">
+              <button onClick={() => setDisplayCount(c => Math.min(c + 12, 60))}
+                className="px-6 py-3 bg-island-yellow rounded-2xl border-2 border-island-stroke shadow-hard-sm font-black text-island-dark text-sm hover:bg-[#ffefc2] transition-colors">
+                加载更多 ({Math.min(filtered.length, 60) - displayCount} 篇)
+              </button>
             </div>
           )}
       </section>

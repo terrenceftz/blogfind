@@ -954,10 +954,11 @@ async function startServer() {
   app.put("/api/admin/users/:id", adminAuth, (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (isNaN(id)) return res.status(400).json({ error: "无效的 ID" });
-    const { username, password } = req.body;
+    const { username, password, email } = req.body;
     const admin = adminUsers.find((u) => u.id === id);
     if (!admin) return res.status(404).json({ error: "用户不存在" });
     if (username?.trim()) admin.username = username.trim();
+    if (email !== undefined) admin.email = (email || "").trim();
     if (password?.trim()) {
       if (password.trim().length < 4) return res.status(400).json({ error: "密码长度不能少于 4 位" });
       admin.password = password.trim();
